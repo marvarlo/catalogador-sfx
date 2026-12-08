@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111312">
+  <title>Explorador de sonidos | SFX Catalog</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #111312;
+      color: #f3f4f0;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      --surface: #191c1a;
+      --surface-raised: #202421;
+      --line: #303632;
+      --muted: #a0aaa2;
+      --accent: #c1f078;
+      --accent-ink: #1b2610;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 86% 0%, rgb(91 123 61 / 15%), transparent 34rem),
+        #111312;
+    }
+
+    button, input { font: inherit; }
+    button { color: inherit; }
+    a { color: inherit; }
+
+    :where(button, input, a):focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    .shell { width: min(1120px, calc(100% - 40px)); margin-inline: auto; }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 76px;
+      border-bottom: 1px solid rgb(255 255 255 / 8%);
+    }
+
+    .brand { display: flex; align-items: center; gap: 11px; font-size: 0.94rem; font-weight: 700; letter-spacing: -0.02em; }
+    .brand-mark {
+      display: grid;
+      width: 34px;
+      aspect-ratio: 1;
+      place-items: center;
+      border-radius: 11px;
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    .local-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: #c3cdc5;
+      font-size: 0.82rem;
+    }
+    .local-badge::before {
+      width: 8px;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px rgb(193 240 120 / 48%);
+      content: "";
+    }
+
+    main { padding-block: clamp(42px, 8vw, 88px) 140px; }
+
+    .intro { max-width: 760px; margin-bottom: 34px; }
+    .eyebrow {
+      margin: 0 0 14px;
+      color: var(--accent);
+      font-size: 0.74rem;
+      font-weight: 750;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(2.4rem, 6vw, 4.8rem);
+      font-weight: 680;
+      letter-spacing: -0.065em;
+      line-height: 1.02;
+    }
+    .intro-copy { max-width: 550px; margin: 18px 0 0; color: var(--muted); font-size: 1.02rem; line-height: 1.65; }
+
+    .search-panel {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      max-width: 790px;
+      padding: 9px;
+      border: 1px solid #3b433d;
+      border-radius: 17px;
+      background: #1a1e1b;
+      box-shadow: 0 16px 50px rgb(0 0 0 / 19%);
+    }
+    .search-icon { flex: 0 0 auto; margin-inline: 8px 0; color: #aab4ac; }
+    .search-panel input {
+      min-width: 0;
+      min-height: 48px;
+      flex: 1;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: #f3f4f0;
+      font-size: 1rem;
+    }
+    .search-panel input::placeholder { color: #849087; }
+    .search-panel:focus-within { border-color: #9dc85e; box-shadow: 0 0 0 3px rgb(193 240 120 / 12%); }
+    .search-panel input:focus-visible { outline: 0; }
+    .search-panel button {
+      min-height: 46px;
+      padding: 0 20px;
+      border: 0;
+      border-radius: 11px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      cursor: pointer;
+      font-weight: 750;
+      transition: background-color 140ms ease, transform 140ms ease;
+    }
+    .search-panel button:hover { background: #d0fb90; }
+    .search-panel button:active { transform: scale(0.98); }
+
+    .search-hint { margin: 0 0 11px 4px; color: #7f8981; font-size: 0.8rem; }
+    .results-head {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 16px;
+      margin: 54px 0 16px;
+    }
+    .results-head h2 { margin: 0; font-size: 1.12rem; letter-spacing: -0.02em; }
+    .results-count { margin: 0; color: var(--muted); font-size: 0.85rem; }
+
+    .results { display: grid; gap: 10px; padding: 0; list-style: none; }
+    .result-card {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 18px;
+      min-height: 104px;
+      padding: 18px 20px;
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      background: linear-gradient(110deg, var(--surface), #181b19);
+      transition: border-color 150ms ease, background-color 150ms ease;
+    }
+    .result-card:hover { border-color: #4a554c; background: var(--surface-raised); }
+    .result-copy { min-width: 0; }
+    .result-title {
+      overflow: hidden;
+      margin: 0;
+      color: #f2f4ef;
+      font-size: 1rem;
+      font-weight: 650;
+      letter-spacing: -0.015em;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .result-description {
+      overflow: hidden;
+      margin: 6px 0 0;
+      color: #a4aea6;
+      font-size: 0.88rem;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .result-meta { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 11px; }
+    .tag {
+      max-width: 100%;
+      overflow: hidden;
+      padding: 4px 8px;
+      border: 1px solid #343b36;
+      border-radius: 999px;
+      color: #aeb8af;
+      font-size: 0.72rem;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .tag.relevance { border-color: #58713b; color: var(--accent); font-variant-numeric: tabular-nums; }
+    .duration { color: #8f9a91; font-variant-numeric: tabular-nums; }
+    .play-button {
+      display: inline-flex;
+      min-width: 112px;
+      min-height: 44px;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 0 13px;
+      border: 1px solid #475048;
+      border-radius: 11px;
+      background: #252a26;
+      cursor: pointer;
+      font-size: 0.83rem;
+      font-weight: 650;
+      transition: border-color 140ms ease, background-color 140ms ease;
+    }
+    .play-button:hover, .play-button[aria-pressed="true"] { border-color: #96bd5f; background: #303b29; }
+    .play-icon { color: var(--accent); font-size: 0.78rem; }
+
+    .path-details {
+      grid-column: 1 / -1;
+      padding-top: 10px;
+      border-top: 1px solid #303632;
+    }
+    .path-details summary {
+      width: fit-content;
+      min-block-size: 28px;
+      color: #c1f078;
+      cursor: pointer;
+      font-size: 0.8rem;
+    }
+    .path-content {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: start;
+      gap: 12px;
+      padding-top: 9px;
+    }
+    .file-path {
+      min-width: 0;
+      color: #b6c1b8;
+      font: 0.78rem/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
+      overflow-wrap: anywhere;
+      user-select: text;
+    }
+    .copy-control { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .copy-button {
+      min-inline-size: 44px;
+      min-block-size: 40px;
+      padding-inline: 12px;
+      border: 1px solid #475048;
+      border-radius: 9px;
+      background: #252a26;
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-weight: 650;
+    }
+    .copy-button:hover, .copy-button[data-copied] { border-color: #96bd5f; background: #303b29; }
+    .copy-button[data-failed] { border-color: #d78c81; }
+    .copy-status { color: #c1f078; font-size: 0.78rem; }
+    .copy-button[data-failed] + .copy-status { color: #f0a99e; }
+
+    .empty-state {
+      padding: 34px 22px;
+      border: 1px dashed #3b443d;
+      border-radius: 15px;
+      color: var(--muted);
+      line-height: 1.6;
+      text-align: center;
+    }
+    .empty-state strong { display: block; margin-bottom: 5px; color: #e6e9e3; font-size: 1rem; }
+    .empty-state[hidden] { display: none; }
+
+    .player-dock {
+      position: fixed;
+      z-index: 1;
+      inset: auto 0 0;
+      border-top: 1px solid #343b36;
+      background: rgb(20 23 21 / 95%);
+      backdrop-filter: blur(16px);
+    }
+    .player-inner {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(220px, 420px);
+      align-items: center;
+      gap: 28px;
+      width: min(1120px, calc(100% - 40px));
+      min-height: 92px;
+      margin-inline: auto;
+      padding-block: 12px;
+    }
+    .now-playing-label { margin: 0 0 5px; color: var(--accent); font-size: 0.68rem; font-weight: 750; letter-spacing: 0.12em; text-transform: uppercase; }
+    .now-playing-title { overflow: hidden; margin: 0; color: #e7ebe5; font-size: 0.9rem; text-overflow: ellipsis; white-space: nowrap; }
+    audio { width: 100%; height: 42px; }
+    audio[hidden] { display: none; }
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .view-nav {
+      display: flex;
+      gap: 8px;
+      margin: 18px auto 0;
+    }
+    .view-tab {
+      min-height: 44px;
+      padding: 0 16px;
+      border: 1px solid #3b433d;
+      border-radius: 11px;
+      background: #1a1e1b;
+      color: #b6c1b8;
+      cursor: pointer;
+      font-weight: 650;
+    }
+    .view-tab[aria-pressed="true"] {
+      border-color: #96bd5f;
+      background: #303b29;
+      color: #f3f4f0;
+    }
+    .upload-view[hidden], #search-view[hidden] { display: none; }
+    .upload-card {
+      max-width: 790px;
+      padding: clamp(20px, 4vw, 34px);
+      border: 1px solid var(--line);
+      border-radius: 17px;
+      background: linear-gradient(120deg, var(--surface), #181b19);
+    }
+    .upload-card h2 { margin: 0; font-size: 1.15rem; }
+    .upload-card p { color: var(--muted); line-height: 1.6; }
+    .upload-form { display: grid; gap: 12px; margin-top: 20px; }
+    .upload-form label { font-weight: 650; }
+    .upload-form input[type="file"] {
+      width: 100%;
+      min-height: 48px;
+      padding: 8px;
+      border: 1px solid #555f57;
+      border-radius: 10px;
+      background: #141715;
+      color: #e8ece6;
+      font-size: max(1rem, 1em);
+    }
+    .upload-hint { margin: 0; font-size: 0.84rem; }
+    .upload-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 6px; }
+    .upload-submit {
+      min-height: 46px;
+      padding: 0 18px;
+      border: 0;
+      border-radius: 11px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      cursor: pointer;
+      font-weight: 750;
+    }
+    .upload-submit:disabled { cursor: progress; opacity: 0.65; }
+    .upload-status { min-height: 1.5em; margin: 15px 0 0; color: #c1f078; }
+    .upload-progress { display: block; width: 100%; margin-top: 16px; accent-color: var(--accent); }
+    .upload-progress[hidden], .upload-result[hidden] { display: none; }
+    .upload-result {
+      margin-top: 22px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+    }
+    .upload-result h2 { margin-bottom: 14px; }
+    .upload-result dl { display: grid; gap: 12px; margin: 0; }
+    .upload-result dl > div { display: grid; gap: 4px; }
+    .upload-result dt { color: var(--muted); font-size: 0.82rem; }
+    .upload-result dd { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+    .upload-copy-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .upload-copy-status { color: var(--muted); font-size: 0.8rem; }
+    .upload-copy-status:empty { display: none; }
+
+    @media (max-width: 620px) {
+      .shell { width: min(100% - 28px, 1120px); }
+      .topbar { min-height: 64px; }
+      .local-badge { font-size: 0.74rem; }
+      .view-tab { flex: 1; padding-inline: 8px; font-size: 0.87rem; }
+      main { padding-top: 48px; }
+      .intro-copy { font-size: 0.94rem; }
+      .search-panel { gap: 7px; padding: 7px; }
+      .search-icon { margin-inline: 5px 0; }
+      .search-panel button { padding-inline: 13px; }
+      .result-card { grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 15px 13px; }
+      .play-button { min-width: 44px; padding-inline: 12px; }
+      .play-label { display: none; }
+      .path-content { grid-template-columns: 1fr; }
+      .player-inner { grid-template-columns: 1fr; gap: 8px; width: calc(100% - 28px); padding-block: 10px; }
+      .player-dock:not([hidden]) .player-inner { min-height: 112px; }
+      .now-playing-label { margin-bottom: 2px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar shell">
+    <a class="brand" href="/app" aria-label="SFX Catalog, inicio">
+      <span class="brand-mark" aria-hidden="true">♫</span>
+      <span>SFX Catalog</span>
+    </a>
+    <span class="local-badge">Biblioteca local</span>
+  </header>
+
+  <nav class="view-nav shell" aria-label="Secciones de la biblioteca">
+    <button id="search-tab" class="view-tab" type="button" aria-controls="search-view" aria-pressed="true">Buscar sonidos</button>
+    <button id="upload-tab" class="view-tab" type="button" aria-controls="upload-view" aria-pressed="false">Agregar sonidos</button>
+  </nav>
+
+  <main class="shell">
+    <div id="search-view">
+      <section class="intro" aria-labelledby="page-title">
+        <p class="eyebrow">Tu biblioteca de efectos</p>
+        <h1 id="page-title">Encuentra el sonido.</h1>
+        <p class="intro-copy">Busca por nombre, descripción o categoría y escucha una vista previa al instante.</p>
+      </section>
+
+      <p id="search-hint" class="search-hint">Búsqueda semántica CLAP en español o inglés; los resultados se actualizan al pausar la escritura. El valor CLAP es similitud coseno, no un porcentaje de probabilidad; la primera búsqueda puede tardar unos segundos mientras carga el modelo.</p>
+      <search>
+        <form id="search-form" class="search-panel" action="/search" method="get">
+          <svg class="search-icon" aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none">
+            <circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" stroke-width="1.7"></circle>
+            <path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"></path>
+          </svg>
+          <label class="visually-hidden" for="query">Buscar sonidos</label>
+          <input id="query" name="q" type="search" placeholder="Prueba “water drops” o “gotas de agua”" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="search-hint">
+          <button type="submit">Buscar</button>
+        </form>
+      </search>
+
+      <section aria-labelledby="results-title">
+        <div class="results-head">
+          <h2 id="results-title">Resultados</h2>
+          <p id="results-count" class="results-count" aria-live="polite"></p>
+        </div>
+        <ul id="results" class="results"></ul>
+        <div id="empty-state" class="empty-state">
+          <strong>Tu próximo sonido está aquí.</strong>
+          Escribe arriba para explorar los efectos de tu catálogo.
+        </div>
+      </section>
+    </div>
+
+    <section id="upload-view" class="upload-view" hidden aria-labelledby="upload-title">
+      <div class="intro">
+        <p class="eyebrow">Catalogación local</p>
+        <h1 id="upload-title">Agrega un sonido.</h1>
+        <p class="intro-copy">El archivo se analiza con CLAP y reglas locales; si Gemma está disponible, también propondrá nombre y categoría.</p>
+      </div>
+
+      <div class="upload-card">
+        <h2>Selecciona un archivo de audio</h2>
+        <p>Se guardará en <code>E:\IA\SFX\&lt;categoría&gt;\&lt;subcategoría&gt;</code>. La carpeta se crea automáticamente. Puedes cambiar la raíz con <code>--upload-root</code>.</p>
+        <form id="upload-form" class="upload-form" action="/upload" method="post" enctype="multipart/form-data" aria-labelledby="upload-title">
+          <label for="audio-file">Archivo de sonido <span aria-hidden="true">*</span></label>
+          <input id="audio-file" name="file" type="file" accept=".wav,.mp3,.flac,.aiff,.aif,audio/wav,audio/mpeg,audio/flac,audio/aiff" aria-describedby="upload-hint" required>
+          <p id="upload-hint" class="upload-hint">Formatos: WAV, MP3, FLAC o AIFF. Tamaño máximo: 2 GB. La carga permanece en este equipo.</p>
+          <div class="upload-actions">
+            <button id="upload-submit" class="upload-submit" type="submit">Procesar y agregar</button>
+          </div>
+        </form>
+        <label id="upload-progress-label" class="visually-hidden" for="upload-progress">Progreso de carga y análisis</label>
+        <progress id="upload-progress" class="upload-progress" max="100" hidden></progress>
+        <p id="upload-status" class="upload-status" role="status"></p>
+
+        <section id="upload-result" class="upload-result" hidden aria-labelledby="upload-result-title">
+          <h2 id="upload-result-title">Sonido agregado</h2>
+          <dl>
+            <div><dt>Nombre UCS</dt><dd id="upload-result-filename"></dd></div>
+            <div><dt>Categoría</dt><dd id="upload-result-category"></dd></div>
+            <div><dt>Ruta completa</dt><dd class="upload-copy-row"><code id="upload-result-path"></code><button id="upload-copy-path" class="copy-button" type="button">Copiar ruta</button><span id="upload-copy-status" class="upload-copy-status" role="status"></span></dd></div>
+            <div><dt>Etiquetas CLAP</dt><dd id="upload-result-tags"></dd></div>
+            <div><dt>Nombre sugerido por</dt><dd id="upload-result-method"></dd></div>
+          </dl>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <footer id="player-dock" class="player-dock" hidden>
+    <div class="player-inner">
+      <div>
+        <p class="now-playing-label">Escuchando ahora</p>
+        <p id="now-playing-title" class="now-playing-title"></p>
+      </div>
+      <audio id="audio-player" controls preload="none" aria-label="Reproductor de sonido"></audio>
+    </div>
+  </footer>
+  <p id="playback-status" class="visually-hidden" role="status" aria-live="polite"></p>
+
+  <script>
+    const form = document.querySelector("#search-form");
+    const queryInput = document.querySelector("#query");
+    const resultsList = document.querySelector("#results");
+    const resultsCount = document.querySelector("#results-count");
+    const emptyState = document.querySelector("#empty-state");
+    const playerDock = document.querySelector("#player-dock");
+    const player = document.querySelector("#audio-player");
+    const nowPlayingTitle = document.querySelector("#now-playing-title");
+    const playbackStatus = document.querySelector("#playback-status");
+    const searchView = document.querySelector("#search-view");
+    const uploadView = document.querySelector("#upload-view");
+    const searchTab = document.querySelector("#search-tab");
+    const uploadTab = document.querySelector("#upload-tab");
+    const uploadForm = document.querySelector("#upload-form");
+    const audioFileInput = document.querySelector("#audio-file");
+    const uploadSubmit = document.querySelector("#upload-submit");
+    const uploadProgress = document.querySelector("#upload-progress");
+    const uploadStatus = document.querySelector("#upload-status");
+    const uploadResult = document.querySelector("#upload-result");
+    const uploadCopyPath = document.querySelector("#upload-copy-path");
+    let activeSoundId = null;
+    let searchTimer;
+    let requestController;
+
+    function showView(view) {
+      const showUpload = view === "upload";
+      searchView.hidden = showUpload;
+      uploadView.hidden = !showUpload;
+      searchTab.setAttribute("aria-pressed", String(!showUpload));
+      uploadTab.setAttribute("aria-pressed", String(showUpload));
+      document.title = showUpload ? "Agregar sonidos | SFX Catalog" : "Explorador de sonidos | SFX Catalog";
+    }
+
+    searchTab.addEventListener("click", () => showView("search"));
+    uploadTab.addEventListener("click", () => showView("upload"));
+
+    function formatDuration(seconds) {
+      const duration = Number(seconds);
+      if (!Number.isFinite(duration) || duration <= 0) return "Duración desconocida";
+      if (duration < 1) {
+        const formattedSeconds = new Intl.NumberFormat("es", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 3,
+        }).format(duration);
+        return `${formattedSeconds} s`;
+      }
+      const minutes = Math.floor(duration / 60);
+      const remainder = Math.floor(duration % 60).toString().padStart(2, "0");
+      return `${minutes}:${remainder}`;
+    }
+
+    function formatSimilarity(score) {
+      return new Intl.NumberFormat("es", {
+        minimumFractionDigits: 3,
+        maximumFractionDigits: 3,
+      }).format(score);
+    }
+
+    function createTag(text, className = "tag") {
+      const tag = document.createElement("span");
+      tag.className = className;
+      tag.textContent = text;
+      return tag;
+    }
+
+    function renderResults(items, query) {
+      resultsList.replaceChildren();
+      resultsCount.textContent = `${items.length} ${items.length === 1 ? "sonido" : "sonidos"}${query ? ` para “${query}”` : ""}`;
+      emptyState.hidden = items.length > 0;
+      emptyState.replaceChildren();
+
+      if (items.length === 0) {
+        const title = document.createElement("strong");
+        title.textContent = query ? "No encontramos coincidencias." : "Tu próximo sonido está aquí.";
+        emptyState.append(title, document.createTextNode(query ? " Prueba con otros términos o una descripción más corta." : " Escribe arriba para explorar los efectos de tu catálogo."));
+        return;
+      }
+
+      for (const item of items) {
+        const listItem = document.createElement("li");
+        const card = document.createElement("article");
+        card.className = "result-card";
+
+        const copy = document.createElement("div");
+        copy.className = "result-copy";
+        const title = document.createElement("h3");
+        title.className = "result-title";
+        title.textContent = item.filename || "Sonido sin nombre";
+        const description = document.createElement("p");
+        description.className = "result-description";
+        description.textContent = item.description || "Sin descripción";
+        const meta = document.createElement("div");
+        meta.className = "result-meta";
+        if (item.category) meta.append(createTag(item.category));
+        if (item.subcategory) meta.append(createTag(item.subcategory));
+        meta.append(createTag(formatDuration(item.duration_secs), "tag duration"));
+        if (typeof item.similarity === "number" && Number.isFinite(item.similarity)) {
+          const similarity = formatSimilarity(item.similarity);
+          meta.append(createTag(`Similitud CLAP: ${similarity}`, "tag relevance"));
+        }
+        copy.append(title, description, meta);
+
+        const button = document.createElement("button");
+        button.className = "play-button";
+        button.type = "button";
+        button.dataset.soundId = String(item.id);
+        button.setAttribute("aria-pressed", String(Number(item.id) === activeSoundId && !player.paused));
+        button.setAttribute("aria-label", `Escuchar ${item.filename || "sonido"}`);
+        const icon = document.createElement("span");
+        icon.className = "play-icon";
+        icon.setAttribute("aria-hidden", "true");
+        const label = document.createElement("span");
+        label.className = "play-label";
+        const isCurrent = Number(item.id) === activeSoundId;
+        icon.textContent = isCurrent && !player.paused ? "Ⅱ" : "▶";
+        label.textContent = isCurrent && !player.paused ? "Pausar" : "Escuchar";
+        button.append(icon, label);
+        card.append(copy, button);
+
+        const pathDisclosure = document.createElement("details");
+        pathDisclosure.className = "path-details";
+        const pathSummary = document.createElement("summary");
+        pathSummary.textContent = "Mostrar ruta completa";
+        const pathContent = document.createElement("div");
+        pathContent.className = "path-content";
+        const pathText = document.createElement("code");
+        pathText.className = "file-path";
+        pathText.id = `sound-path-${item.id}`;
+        pathText.textContent = item.path || "Ruta completa no disponible";
+        const copyControl = document.createElement("span");
+        copyControl.className = "copy-control";
+        const copyButton = document.createElement("button");
+        copyButton.className = "copy-button";
+        copyButton.type = "button";
+        copyButton.setAttribute("command", "--copy");
+        copyButton.setAttribute("commandfor", pathText.id);
+        copyButton.setAttribute("aria-label", `Copiar ruta de ${item.filename || "sonido"}`);
+        copyButton.textContent = "Copiar ruta";
+        const copyStatus = document.createElement("span");
+        copyStatus.className = "copy-status";
+        copyStatus.setAttribute("role", "status");
+        copyStatus.setAttribute("aria-live", "polite");
+        copyControl.append(copyButton, copyStatus);
+        pathContent.append(pathText, copyControl);
+        pathDisclosure.append(pathSummary, pathContent);
+        card.append(pathDisclosure);
+
+        listItem.append(card);
+        resultsList.append(listItem);
+      }
+    }
+
+    async function searchSounds() {
+      const query = queryInput.value.trim();
+      if (!query) {
+        if (requestController) requestController.abort();
+        resultsList.replaceChildren();
+        resultsCount.textContent = "";
+        emptyState.hidden = false;
+        emptyState.replaceChildren();
+        const title = document.createElement("strong");
+        title.textContent = "Tu próximo sonido está aquí.";
+        emptyState.append(title, document.createTextNode(" Escribe arriba para explorar los efectos de tu catálogo."));
+        return;
+      }
+
+      if (requestController) requestController.abort();
+      requestController = new AbortController();
+      resultsCount.textContent = "Buscando…";
+      try {
+        const params = new URLSearchParams({ q: query, mode: "semantic", limit: "50" });
+        const response = await fetch(`/search?${params}`, { signal: requestController.signal });
+        if (!response.ok) throw new Error(`La búsqueda respondió con el estado ${response.status}.`);
+        const data = await response.json();
+        renderResults(data.results, query);
+      } catch (error) {
+        if (error.name === "AbortError") return;
+        resultsList.replaceChildren();
+        resultsCount.textContent = "No se pudo completar la búsqueda.";
+        emptyState.hidden = false;
+        emptyState.replaceChildren();
+        const title = document.createElement("strong");
+        title.textContent = "No se pudo conectar con el catálogo.";
+        emptyState.append(title, document.createTextNode(" Comprueba que el servidor local siga en ejecución y vuelve a intentarlo."));
+      }
+    }
+
+    function scheduleSearch() {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(searchSounds, 500);
+    }
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      clearTimeout(searchTimer);
+      searchSounds();
+    });
+    queryInput.addEventListener("input", scheduleSearch);
+
+    const copyFeedbackTimers = new WeakMap();
+    let lastCopyMessage = "";
+
+    function reportCopyResult(button, success) {
+      const status = button.nextElementSibling;
+      clearTimeout(copyFeedbackTimers.get(button));
+      button.removeAttribute("data-copied");
+      button.removeAttribute("data-failed");
+      status.textContent = "";
+
+      let message = success
+        ? "Ruta copiada"
+        : "No se pudo copiar. Selecciona la ruta para copiarla manualmente.";
+      if (message === lastCopyMessage) message += "\u00A0";
+      lastCopyMessage = message;
+      button.setAttribute(success ? "data-copied" : "data-failed", "");
+      requestAnimationFrame(() => { status.textContent = message; });
+      copyFeedbackTimers.set(button, setTimeout(() => {
+        button.removeAttribute("data-copied");
+        button.removeAttribute("data-failed");
+        status.textContent = "";
+      }, 2000));
+    }
+
+    async function copyElementText(button, target) {
+      const text = target.matches("input, textarea") ? target.value : target.textContent.trim();
+      if (!text || text === "Ruta completa no disponible") {
+        reportCopyResult(button, false);
+        return;
+      }
+
+      try {
+        await navigator.clipboard.writeText(text);
+        reportCopyResult(button, true);
+      } catch {
+        reportCopyResult(button, false);
+      }
+    }
+
+    document.addEventListener("command", (event) => {
+      if (event.command === "--copy") void copyElementText(event.source, event.target);
+    }, true);
+
+    if (!("CommandEvent" in window)) {
+      document.addEventListener("click", (event) => {
+        if (event.defaultPrevented) return;
+        const button = event.target.closest('button[command="--copy"]');
+        if (!button) return;
+        const target = document.getElementById(button.getAttribute("commandfor"));
+        if (target) void copyElementText(button, target);
+      });
+    }
+
+    resultsList.addEventListener("click", async (event) => {
+      const button = event.target.closest("button[data-sound-id]");
+      if (!button) return;
+      const soundId = Number(button.dataset.soundId);
+      const soundTitle = button.closest(".result-card").querySelector(".result-title").textContent;
+
+      if (soundId === activeSoundId && !player.paused) {
+        player.pause();
+        return;
+      }
+
+      if (soundId !== activeSoundId) {
+        activeSoundId = soundId;
+        player.src = `/audio/${soundId}`;
+        player.load();
+        playerDock.hidden = false;
+        nowPlayingTitle.textContent = soundTitle;
+      }
+
+      try {
+        await player.play();
+        playbackStatus.textContent = `Reproduciendo ${soundTitle}`;
+      } catch {
+        playbackStatus.textContent = `No se pudo reproducir ${soundTitle}. Comprueba que el archivo esté disponible y que el formato sea compatible con tu navegador.`;
+      }
+      updatePlayButtons();
+    });
+
+    player.addEventListener("play", () => {
+      playbackStatus.textContent = `Reproduciendo ${nowPlayingTitle.textContent}`;
+      updatePlayButtons();
+    });
+    player.addEventListener("pause", () => {
+      if (activeSoundId !== null) playbackStatus.textContent = `Pausado ${nowPlayingTitle.textContent}`;
+      updatePlayButtons();
+    });
+    player.addEventListener("ended", updatePlayButtons);
+
+    const supportedExtensions = new Set([".wav", ".mp3", ".flac", ".aiff", ".aif"]);
+    audioFileInput.addEventListener("input", () => {
+      audioFileInput.setCustomValidity("");
+      audioFileInput.removeAttribute("aria-invalid");
+    });
+
+    uploadForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const file = audioFileInput.files[0];
+      const extension = file?.name.slice(file.name.lastIndexOf(".")).toLowerCase();
+      if (!file || !supportedExtensions.has(extension)) {
+        audioFileInput.setCustomValidity("Selecciona un archivo WAV, MP3, FLAC o AIFF.");
+        audioFileInput.setAttribute("aria-invalid", "true");
+        audioFileInput.reportValidity();
+        return;
+      }
+
+      uploadResult.hidden = true;
+      uploadStatus.textContent = "Verificando el servidor local…";
+      uploadProgress.hidden = true;
+      uploadSubmit.disabled = true;
+
+      try {
+        const healthResponse = await fetch("/health", { cache: "no-store" });
+        if (!healthResponse.ok) throw new Error(`HTTP ${healthResponse.status}`);
+        const health = await healthResponse.json();
+        if (health.capabilities?.upload !== true) {
+          uploadStatus.textContent =
+            "La API activa está desactualizada y no admite cargas. Reinicia scripts/serve_api.py y recarga esta página.";
+          uploadSubmit.disabled = false;
+          return;
+        }
+      } catch {
+        uploadStatus.textContent = "No se pudo verificar el servidor local. Comprueba que siga en ejecución.";
+        uploadSubmit.disabled = false;
+        return;
+      }
+
+      uploadStatus.textContent = "Preparando la carga…";
+      uploadProgress.hidden = false;
+      uploadProgress.max = 100;
+      uploadProgress.value = 0;
+
+      const request = new XMLHttpRequest();
+      request.open("POST", uploadForm.action);
+      let lastAnnouncedPercent = -10;
+      request.upload.addEventListener("progress", (progressEvent) => {
+        if (!progressEvent.lengthComputable) return;
+        const percent = Math.round((progressEvent.loaded / progressEvent.total) * 100);
+        uploadProgress.value = percent;
+        if (percent === 100) {
+          uploadStatus.textContent = "Archivo recibido; analizando el audio…";
+        } else if (percent - lastAnnouncedPercent >= 10) {
+          lastAnnouncedPercent = percent;
+          uploadStatus.textContent = `Subiendo archivo: ${percent}%.`;
+        }
+      });
+      request.upload.addEventListener("load", () => {
+        uploadProgress.removeAttribute("value");
+        uploadStatus.textContent = "Archivo recibido; procesando con CLAP y catalogando…";
+      });
+      request.addEventListener("load", () => {
+        uploadSubmit.disabled = false;
+        uploadProgress.hidden = true;
+        let response;
+        try {
+          response = JSON.parse(request.responseText);
+        } catch {
+          uploadStatus.textContent = "El servidor devolvió una respuesta inválida. Revisa sus registros.";
+          return;
+        }
+        if (request.status !== 201) {
+          uploadStatus.textContent = response.error || `No se pudo agregar el archivo (HTTP ${request.status}).`;
+          return;
+        }
+
+        document.querySelector("#upload-result-filename").textContent = response.filename;
+        document.querySelector("#upload-result-category").textContent = `${response.category} / ${response.subcategory}`;
+        document.querySelector("#upload-result-path").textContent = response.path;
+        document.querySelector("#upload-result-tags").textContent = response.audio_tags || "Sin etiquetas CLAP";
+        document.querySelector("#upload-result-method").textContent = response.gemma_used
+          ? "Gemma local + CLAP"
+          : "CLAP + reglas";
+        document.querySelector("#upload-copy-status").textContent = "";
+        uploadResult.hidden = false;
+        uploadStatus.textContent = "Sonido agregado correctamente.";
+        uploadForm.reset();
+      });
+      request.addEventListener("error", () => {
+        uploadSubmit.disabled = false;
+        uploadProgress.hidden = true;
+        uploadStatus.textContent = "No se pudo conectar con el servidor local.";
+      });
+      request.send(new FormData(uploadForm));
+    });
+
+    uploadCopyPath.addEventListener("click", async () => {
+      const path = document.querySelector("#upload-result-path").textContent;
+      const status = document.querySelector("#upload-copy-status");
+      try {
+        await navigator.clipboard.writeText(path);
+        status.textContent = "Ruta copiada.";
+      } catch {
+        status.textContent = "No se pudo copiar. Selecciona la ruta para copiarla manualmente.";
+      }
+    });
+
+    function updatePlayButtons() {
+      for (const button of resultsList.querySelectorAll("button[data-sound-id]")) {
+        const isCurrent = Number(button.dataset.soundId) === activeSoundId;
+        const isPlaying = isCurrent && !player.paused && !player.ended;
+        button.setAttribute("aria-pressed", String(isPlaying));
+        button.setAttribute("aria-label", `${isPlaying ? "Pausar" : "Escuchar"} ${button.closest(".result-card").querySelector(".result-title").textContent}`);
+        button.querySelector(".play-icon").textContent = isPlaying ? "Ⅱ" : "▶";
+        button.querySelector(".play-label").textContent = isPlaying ? "Pausar" : "Escuchar";
+      }
+    }
+  </script>
+</body>
+</html>

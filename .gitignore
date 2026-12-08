@@ -1,0 +1,27 @@
+# Entorno virtual y caché de Python
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Configuración local y secretos
+.env
+.env.*
+!.env.example
+
+# Base de datos, catálogos pesados y backups locales
+data/*.db
+data/*.db-journal
+data/*.db-wal
+data/*.db-shm
+data/backups/
+data/catalog.json
+
+# Logs
+logs/*.log
+
+# Sistema Operativo
+.DS_Store
+Thumbs.db
+

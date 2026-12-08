@@ -1,0 +1,12 @@
+[project]
+name = "catalogador-sfx"
+version = "0.1.0"
+description = "Sistema local para catalogar, clasificar, buscar y enriquecer una biblioteca de efectos de sonido (SFX)."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = []
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
